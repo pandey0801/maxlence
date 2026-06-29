@@ -1,36 +1,119 @@
-const {
-  getProfile,
-  updateProfile,
-  changePassword,
-  getAllUsers,
-  deleteUser,
-} = require('../services/user.service');
-const { authenticate, authorize } = require('../middleware/auth.middleware');
 
-const getProfileController = async (req, res) => {
-  const user = await getProfile(req, res);
+const userService = require("../services/user.service");
+
+const getAllUsers = async (req, res) => {
+
+  try {
+
+    const {
+
+      page = 1,
+
+      limit = 10,
+
+      search = ""
+
+    } = req.query;
+
+    const result = await userService.getAllUsers(
+
+      page,
+
+      limit,
+
+      search
+
+    );
+
+    return res.json({
+
+      success: true,
+
+      ...result
+
+    });
+
+  } catch (err) {
+
+    return res.status(500).json({
+
+      success: false,
+
+      message: err.message
+
+    });
+
+  }
+
 };
 
-const updateProfileController = async (req, res) => {
-  const user = await updateProfile(req, res);
+const deleteUser = async (req, res) => {
+
+  try {
+
+    await userService.deleteUser(
+
+      req.params.id
+
+    );
+
+    return res.json({
+
+      success: true,
+
+      message: "User Deleted Successfully"
+
+    });
+
+  } catch (err) {
+
+    return res.status(404).json({
+
+      success: false,
+
+      message: err.message
+
+    });
+
+  }
+
 };
 
-const changePasswordController = async (req, res) => {
-  await changePassword(req, res);
-};
+const updateProfile = async (req, res) => {
 
-const getAllUsersController = async (req, res) => {
-  const users = await getAllUsers(req, res);
-};
+  try {
 
-const deleteUserController = async (req, res) => {
-  await deleteUser(req, res);
+    const user = await userService.updateProfile(
+
+      req.user.id,
+
+      req.body
+
+    );
+
+    return res.json({
+
+      success: true,
+
+      data: user
+
+    });
+
+  } catch (err) {
+
+    return res.status(400).json({
+
+      success: false,
+
+      message: err.message
+
+    });
+
+  }
+
 };
 
 module.exports = {
-  getProfileController,
-  updateProfileController,
-  changePasswordController,
-  getAllUsersController,
-  deleteUserController,
+  getAllUsers, deleteUser, updateProfile
 };
+

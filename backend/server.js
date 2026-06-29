@@ -1,46 +1,34 @@
-// require('dotenv').config();
-// const http = require('http');
-// const app = require('./app');
-// const sequelize = require('./config/database');
-
-// const PORT = process.env.PORT || 5000;
-
-// const start = async () => {
-//   try {
-//     await sequelize.sync({ alter: true });
-//     console.log('Database synced');
-
-//     const server = http.createServer(app);
-
-//     server.listen(PORT, () => {
-//       console.log(`Server running on port ${PORT}`);
-//     });
-//   } catch (err) {
-//     console.error('Failed to start server:', err);
-//     process.exit(1);
-//   }
-// };
-
-// start();
-
-
-
 require("dotenv").config();
-
+const cors = require("cors");
 const express = require("express");
 const sequelize = require("./config/database");
+const userRoutes = require("./routes/user.routes");
+
 
 require("./models");
 const authRoutes = require("./routes/auth.routes");
+
 
 const app = express();
 
 app.use(express.json());
 
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  })
+);
+
+
+
 app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
+
+
 
 sequelize
-  .sync({ alter: true })
+  .sync()
   .then(() => {
     console.log("Database Connected, Tables Created");
     app.listen(5000, () => {

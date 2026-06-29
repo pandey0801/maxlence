@@ -1,13 +1,38 @@
-const { body } = require('express-validator');
+const { body, validationResult } = require("express-validator");
 
-const validateUpdateProfile = [
-  body('name').optional().notEmpty().withMessage('Name cannot be empty'),
-  body('email').optional().isEmail().withMessage('Valid email is required'),
+const updateProfileValidation = [
+
+  body("name")
+    .trim()
+    .notEmpty()
+    .withMessage("Name is required")
+
 ];
 
-const validateChangePassword = [
-  body('currentPassword').notEmpty().withMessage('Current password is required'),
-  body('newPassword').isLength({ min: 6 }).withMessage('New password must be at least 6 characters'),
-];
+const validate = (req, res, next) => {
 
-module.exports = { validateUpdateProfile, validateChangePassword };
+  const errors = validationResult(req);
+
+  if (!errors.isEmpty()) {
+
+    return res.status(400).json({
+
+      success: false,
+
+      errors: errors.array()
+
+    });
+
+  }
+
+  next();
+
+};
+
+module.exports = {
+
+  updateProfileValidation,
+
+  validate
+
+};

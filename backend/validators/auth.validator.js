@@ -1,18 +1,3 @@
-// const { body } = require('express-validator');
-
-// const validateRegister = [
-//   body('name').notEmpty().withMessage('Name is required'),
-//   body('email').isEmail().withMessage('Valid email is required'),
-//   body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
-// ];
-
-// const validateLogin = [
-//   body('email').isEmail().withMessage('Valid email is required'),
-//   body('password').notEmpty().withMessage('Password is required'),
-// ];
-
-// module.exports = { validateRegister, validateLogin };
-
 const { body, validationResult } = require("express-validator");
 
 const registerValidation = [
@@ -31,6 +16,28 @@ const registerValidation = [
     .withMessage("Password must be at least 8 characters"),
 ];
 
+const loginValidation = [
+  body("email")
+    .isEmail()
+    .withMessage("Invalid Email"),
+
+  body("password")
+    .notEmpty()
+    .withMessage("Password is required"),
+];
+
+const resetPasswordValidation = [
+
+  body("token")
+    .notEmpty()
+    .withMessage("Token is required"),
+
+  body("password")
+    .isLength({ min: 8 })
+    .withMessage("Password must be at least 8 characters")
+
+];
+
 const validate = (req, res, next) => {
   const errors = validationResult(req);
 
@@ -46,5 +53,7 @@ const validate = (req, res, next) => {
 
 module.exports = {
   registerValidation,
+  loginValidation,
+  resetPasswordValidation,
   validate,
 };

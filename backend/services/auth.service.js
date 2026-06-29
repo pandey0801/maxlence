@@ -76,6 +76,26 @@
 
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
+// const {
+//   generateVerificationToken,
+// } = require("../utils/jwt");
+
+const {
+  sendVerificationEmail,
+  sendResetPasswordEmail,
+} = require("./email.service");
+
+const {
+  generateAccessToken,
+  generateRefreshToken,
+  verifyRefreshToken,
+  generatePasswordResetToken,
+  verifyPasswordResetToken,
+  generateEmailVerificationToken,
+} = require("../utils/jwt");
+
+const RefreshToken = require("../models/RefreshToken");
+
 
 const registerUser = async (userData) => {
   const { name, email, password } = userData;
@@ -99,9 +119,163 @@ const registerUser = async (userData) => {
     password: hashedPassword,
   });
 
+  const token = generateEmailVerificationToken(user);
+
+  await sendVerificationEmail(user.email, token);
+
   return user;
 };
 
+
+const loginUser = async ({ email, password }) => {
+
+  const user = await User.findOne({
+    where: { email }
+  });
+
+  console.log("user- >", user)
+  if (!user) {
+    throw new Error("Invalid Credentials -email");
+  }
+
+  const match = await bcrypt.compare(
+    password,
+    user.password
+  );
+
+  if (!match) {
+    throw new Error("Invalid Credentials -passwaord");
+  }
+
+  if (!user.isVerified) {
+    throw new Error("Please verify your email");
+  }
+
+  const accessToken =
+    generateAccessToken(user);
+
+  const refreshToken =
+    generateRefreshToken(user);
+
+  await RefreshToken.create({
+
+    userId: user.id,
+
+    token: refreshToken,
+
+    expiresAt: new Date(
+      Date.now() + 7 * 24 * 60 * 60 * 1000
+    )
+
+  });
+
+  return {
+    accessToken,
+    refreshToken,
+    user
+  };
+
+}
+
+const refreshAccessToken = async (refreshToken) => {
+
+  if (!refreshToken) {
+    throw new Error("Refresh Token Required");
+  }
+
+  // Verify JWT
+  const decoded = verifyRefreshToken(refreshToken);
+
+  // Find token in DB
+  const tokenRecord = await RefreshToken.findOne({
+    where: {
+      token: refreshToken
+    }
+  });
+
+  if (!tokenRecord) {
+    throw new Error("Invalid Refresh Token");
+  }
+
+  // Find User
+  const user = await User.findByPk(decoded.id);
+
+  if (!user) {
+    throw new Error("User Not Found");
+  }
+
+  // Generate new access token
+  const accessToken = generateAccessToken(user);
+
+  return accessToken;
+};
+
+
+const logoutUser = async (refreshToken) => {
+
+  const deleted = await RefreshToken.destroy({
+    where: {
+      token: refreshToken
+    }
+  });
+
+  if (!deleted) {
+    throw new Error("Refresh Token Not Found");
+  }
+  return true;
+
+};
+
+const forgotPassword = async (email) => {
+
+  const user = await User.findOne({
+    where: { email }
+  });
+
+  // Don't reveal whether the email exists
+  if (!user) {
+    return;
+  }
+
+  const token = generatePasswordResetToken(user);
+
+  await sendResetPasswordEmail(
+    user.email,
+    token
+  );
+
+};
+
+const resetPassword = async ({ token, password }) => {
+
+  // Verify JWT
+  const decoded = verifyPasswordResetToken(token);
+
+  // Find User
+  const user = await User.findByPk(decoded.id);
+
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  // Hash new password
+  const hashedPassword = await bcrypt.hash(password, 10);
+
+  // Update password
+  user.password = hashedPassword;
+
+  await user.save();
+
+  // Delete all refresh tokens
+  await RefreshToken.destroy({
+    where: {
+      userId: user.id,
+    },
+  });
+
+  return true;
+};
+
 module.exports = {
-  registerUser,
+  registerUser, loginUser, refreshAccessToken, logoutUser, forgotPassword, resetPassword
 };
